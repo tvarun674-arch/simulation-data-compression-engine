@@ -5,7 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y cmake g++ 
-      - run: cmake -S . -B build
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build -j2
       - run: ctest --test-dir build --output-on-failure
+      - run: ./build/eda_tool --benchmark > benchmark.csv
+      - run: |
+          python3 -c 'import sys; sys.stdout.buffer.write(b"01xz"*100000+bytes(range(256))*1000)' > input.bin
+          ./build/eda_tool --compress input.bin sample.sdc
+          ./build/eda_tool --decompress sample.sdc restored.bin
+          cmp input.bin restored.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compression-results
+          path: |
+            benchmark.csv
+            sample.sdc
